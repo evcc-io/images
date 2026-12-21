@@ -20,6 +20,7 @@ Repository for ready-to-use [evcc](https://evcc.io) linux images for popular sin
   - User management
   - File navigator
   - System logs
+- 💾 USB drives are mounted automatically and writable for evcc, e.g. for backups
 - 🛡️ Automatic security updates (Debian patches, checked daily)
 - 🐧 Based on [Armbian](https://www.armbian.com)
 
@@ -120,6 +121,18 @@ You'll be prompted to change your password. **Remember the new password.** There
 You can see system health, update packages and run terminal commands.
 
 Alternatively: connect via SSH `ssh admin@evcc.local`
+
+### USB Drives
+
+A USB stick or USB disk is mounted automatically when it is plugged in, also at boot.
+It appears as `/media/usb/<label>`, named after the label of the drive.
+Drives without a label use their ID instead.
+
+- FAT, exFAT and NTFS drives are fully writable for evcc.
+- Linux file systems (ext4, btrfs, xfs, f2fs) keep their own permissions. Create a folder owned by the `evcc` user once: `sudo install -d -o evcc -g evcc /media/usb/<label>/evcc`
+- Files on the drive are only readable by evcc and by administrators.
+- The folder disappears when the drive is unplugged. A backup to a missing drive fails instead of filling the SD card.
+- The drive the system boots from is never touched.
 
 ### Updating evcc
 

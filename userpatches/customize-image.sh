@@ -302,6 +302,92 @@ SUBSYSTEM=="i2c-dev", KERNEL=="i2c*", GROUP="i2c", MODE="0660"
 I2CRULE
 
 # ============================================================================
+# USB DRIVE AUTOMOUNT
+# ============================================================================
+echo "[customize-image] setting up USB drive automount"
+
+# Mount helper: USB drives appear below /media/usb, writable for the evcc user
+cat >/usr/local/sbin/evcc-usb-mount <<'USBMOUNT'
+#!/usr/bin/env bash
+set -euo pipefail
+
+BASE=/media/usb
+action=$1
+kname=$2
+dev=/dev/$kname
+
+case "$action" in
+  add)
+    # already mounted
+    if findmnt -rn -S "$dev" >/dev/null; then exit 0; fi
+
+    # never touch the drive the system runs from
+    disk=$(lsblk -ndo PKNAME "$dev" || true)
+    if lsblk -nro MOUNTPOINTS "/dev/${disk:-$kname}" | grep -qx /; then exit 0; fi
+
+    fstype=$(blkid -o value -s TYPE "$dev" || true)
+    opts=rw,nosuid,nodev,noexec,noatime
+    # these file systems store no owner, hand the whole drive to evcc
+    owner="uid=$(id -u evcc),gid=$(id -g evcc),fmask=0177,dmask=0077"
+    case "$fstype" in
+      vfat) opts+=",$owner,flush,utf8" ;;
+      exfat) opts+=",$owner" ;;
+      ntfs) fstype=ntfs3; opts+=",$owner" ;;
+      ext2 | ext3 | ext4 | btrfs | xfs | f2fs) ;;
+      *) exit 0 ;;
+    esac
+
+    # folder name from the label, the UUID or the device name
+    name=""
+    for candidate in "$(blkid -o value -s LABEL "$dev" || true)" "$(blkid -o value -s UUID "$dev" || true)" "$kname"; do
+      name=$(printf '%s' "$candidate" | tr -c 'A-Za-z0-9._-' '_')
+      if [[ -n "${name//[._]/}" ]]; then break; fi
+    done
+
+    target=$BASE/$name
+    # an empty folder is left over from an unclean shutdown and reused
+    if [[ -e "$target" ]] && ! rmdir "$target" 2>/dev/null; then target=$BASE/$name-$kname; fi
+
+    mkdir -p "$target"
+    if ! mount -t "$fstype" -o "$opts" "$dev" "$target"; then
+      rmdir "$target"
+      exit 1
+    fi
+    ;;
+  remove)
+    # the folder disappears with the drive, so a backup to a missing drive fails instead of filling the system disk
+    findmnt -rn -o TARGET -S "$dev" | while read -r target; do
+      case "$target" in
+        "$BASE"/*)
+          umount -l "$target"
+          rmdir "$target" || true
+          ;;
+      esac
+    done
+    ;;
+esac
+USBMOUNT
+chmod 755 /usr/local/sbin/evcc-usb-mount
+
+# One service instance per drive, stopped by systemd when the drive is unplugged
+cat >/etc/systemd/system/evcc-usb-mount@.service <<'USBUNIT'
+[Unit]
+Description=Mount USB drive %I for evcc
+BindsTo=dev-%i.device
+After=dev-%i.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/evcc-usb-mount add %I
+ExecStop=/usr/local/sbin/evcc-usb-mount remove %I
+USBUNIT
+
+cat >/etc/udev/rules.d/99-evcc-usb-mount.rules <<'USBRULE'
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", TAG+="systemd", ENV{SYSTEMD_WANTS}+="evcc-usb-mount@%k.service"
+USBRULE
+
+# ============================================================================
 # COCKPIT SETUP
 # ============================================================================
 echo "[customize-image] setting up cockpit"
