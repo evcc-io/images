@@ -321,10 +321,6 @@ case "$action" in
     # already mounted
     if findmnt -rn -S "$dev" >/dev/null; then exit 0; fi
 
-    # never touch the drive the system runs from
-    disk=$(lsblk -ndo PKNAME "$dev" || true)
-    if lsblk -nro MOUNTPOINTS "/dev/${disk:-$kname}" | grep -qx /; then exit 0; fi
-
     fstype=$(blkid -o value -s TYPE "$dev" || true)
     opts=rw,nosuid,nodev,noexec,noatime
     # these file systems store no owner, hand the whole drive to evcc
@@ -333,37 +329,25 @@ case "$action" in
       vfat) opts+=",$owner,flush,utf8" ;;
       exfat) opts+=",$owner" ;;
       ntfs) fstype=ntfs3; opts+=",$owner" ;;
-      ext2 | ext3 | ext4 | btrfs | xfs | f2fs) ;;
+      ext4) ;;
       *) exit 0 ;;
     esac
 
-    # folder name from the label, the UUID or the device name
-    name=""
-    for candidate in "$(blkid -o value -s LABEL "$dev" || true)" "$(blkid -o value -s UUID "$dev" || true)" "$kname"; do
-      name=$(printf '%s' "$candidate" | tr -c 'A-Za-z0-9._-' '_')
-      if [[ -n "${name//[._]/}" ]]; then break; fi
-    done
-
+    # folder name from the label or the device name
+    name=$(blkid -o value -s LABEL "$dev" | tr -cd 'A-Za-z0-9_-' || true)
+    name=${name:-$kname}
     target=$BASE/$name
     # an empty folder is left over from an unclean shutdown and reused
     if [[ -e "$target" ]] && ! rmdir "$target" 2>/dev/null; then target=$BASE/$name-$kname; fi
 
     mkdir -p "$target"
-    if ! mount -t "$fstype" -o "$opts" "$dev" "$target"; then
-      rmdir "$target"
-      exit 1
-    fi
+    mount -t "$fstype" -o "$opts" "$dev" "$target" || { rmdir "$target"; exit 1; }
     ;;
   remove)
     # the folder disappears with the drive, so a backup to a missing drive fails instead of filling the system disk
-    findmnt -rn -o TARGET -S "$dev" | while read -r target; do
-      case "$target" in
-        "$BASE"/*)
-          umount -l "$target"
-          rmdir "$target" || true
-          ;;
-      esac
-    done
+    target=$(findmnt -rn -o TARGET -S "$dev" | grep -m1 "^$BASE/") || exit 0
+    umount -l "$target"
+    rmdir "$target" || true
     ;;
 esac
 USBMOUNT
