@@ -20,6 +20,7 @@ Repository for ready-to-use [evcc](https://evcc.io) linux images for popular sin
   - User management
   - File navigator
   - System logs
+- 💾 USB drives are mounted automatically and writable for evcc, e.g. for backups
 - 🛡️ Automatic security updates (Debian patches, checked daily)
 - 🐧 Based on [Armbian](https://www.armbian.com)
 
@@ -168,6 +169,15 @@ For boards with internal eMMC storage (like NanoPi R3S), you can migrate your sy
 9. The system will now boot from eMMC
 
 For more details, see the [Armbian Getting Started Guide](https://docs.armbian.com/User-Guide_Getting-Started/#installation).
+
+### USB Drives for Backups
+
+Plug in a USB stick or disk to keep evcc backups off the SD card.
+
+- Drives are ready to use right after plugging in, no setup needed.
+- Find the drive at `/media/usb/<name>`, named after the drive, e.g. `/media/usb/BACKUP`.
+- Use a drive formatted as FAT32 or exFAT. NTFS and ext4 also work. Mac formatted drives are ignored.
+- Without the drive, the folder is gone and a backup fails. It never fills up the SD card by accident.
 
 ## Network Recommendations
 
