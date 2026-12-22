@@ -52,11 +52,7 @@ case "$BOARD" in
 esac
 
 # Armbian release branches pin kernel sources via git_sources.json; trunk tags float and break when patches fall behind.
-# rockchip boards need v26.11 (newer boards, patches matching 6.18.64). rpi stays on v26.08: rpi-6.18.62+ breaks Pi 5 boot (#45, armbian/build#11510).
-case "$BOARD" in
-  nanopi-neo3-plus|nanopi-r28s|nanopi-r3s) ARMBIAN_REF="v26.11" ;;
-  *) ARMBIAN_REF="v26.08" ;;
-esac
+ARMBIAN_REF="v26.11"
 
 mkdir -p "$REPO_ROOT/dist" "$REPO_ROOT/logs"
 
@@ -105,11 +101,9 @@ pushd "$BUILD_DIR" >/dev/null
   EXPERT=yes \
   SKIP_LOG_ARCHIVE=yes \
   SHARE_LOG=yes \
-  USE_TORRENT=no \
   OFFLINE_WORK=no \
   VENDOR="evcc" \
   VENDORURL="https://evcc.io" \
-  IMAGE_SUFFIX="evcc-${RELEASE_NAME}" \
   ./compile.sh \
     BOARD="$ARMBIAN_BOARD" \
     BRANCH="$KERNEL_BRANCH" \
@@ -118,6 +112,7 @@ pushd "$BUILD_DIR" >/dev/null
     BUILD_DESKTOP=no \
     KERNEL_CONFIGURE=no \
     CONSOLE_AUTOLOGIN=no \
+    ENABLE_EXTENSIONS=rpi5-rp1-fix \
     COMPRESS_OUTPUTIMAGE=sha
 popd >/dev/null
 
