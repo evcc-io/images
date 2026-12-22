@@ -330,7 +330,7 @@ case "$action" in
       exfat) opts+=",$owner" ;;
       ntfs) fstype=ntfs3; opts+=",$owner" ;;
       ext4) ;;
-      *) exit 0 ;;
+      *) echo "ignoring $dev: unsupported file system '${fstype:-unknown}'" >&2; exit 0 ;;
     esac
 
     # folder name from the label or the device name

@@ -122,17 +122,6 @@ You can see system health, update packages and run terminal commands.
 
 Alternatively: connect via SSH `ssh admin@evcc.local`
 
-### USB Drives
-
-A USB stick or USB disk is mounted automatically when it is plugged in, also at boot.
-It appears as `/media/usb/<label>`, named after the label of the drive.
-Drives without a label use their device name instead, e.g. `sda1`.
-
-- FAT, exFAT and NTFS drives are fully writable for evcc.
-- ext4 drives keep their own permissions. Create a folder owned by the `evcc` user once: `sudo install -d -o evcc -g evcc /media/usb/<label>/evcc`
-- Files on the drive are only readable by evcc and by administrators.
-- The folder disappears when the drive is unplugged. A backup to a missing drive fails instead of filling the SD card.
-
 ### Updating evcc
 
 Login to Cockpit ([`https://evcc.local:9090/`](https://evcc.local:9090/)) and click on **Software updates** in the left navigation.
@@ -180,6 +169,15 @@ For boards with internal eMMC storage (like NanoPi R3S), you can migrate your sy
 9. The system will now boot from eMMC
 
 For more details, see the [Armbian Getting Started Guide](https://docs.armbian.com/User-Guide_Getting-Started/#installation).
+
+### USB Drives for Backups
+
+Plug in a USB stick or disk to keep evcc backups off the SD card.
+
+- Drives are ready to use right after plugging in, no setup needed.
+- Find the drive at `/media/usb/<name>`, named after the drive, e.g. `/media/usb/BACKUP`.
+- Use a drive formatted as FAT32 or exFAT. NTFS and ext4 also work. Mac formatted drives are ignored.
+- Without the drive, the folder is gone and a backup fails. It never fills up the SD card by accident.
 
 ## Network Recommendations
 
